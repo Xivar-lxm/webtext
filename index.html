@@ -1,0 +1,1033 @@
+web作品
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康饮水助手 - 实验六</title>
+    <!-- 引入jQuery库 -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <style>
+        /* 基础样式 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            min-width: 640px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            transition: background 0.5s ease;
+        }
+        /* 主题变量 */
+        .theme-blue {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%) !important;
+        }
+        .theme-green {
+            background: linear-gradient(135deg, #55efc4 0%, #00b894 100%) !important;
+        }
+        .theme-purple {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%) !important;
+        }
+        .theme-orange {
+            background: linear-gradient(135deg, #fab1a0 0%, #e17055 100%) !important;
+        }
+        /* 页面容器 */
+        .page-container {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+        }
+        .page-container.active {
+            display: flex;
+        }
+        /* 头部导航 */
+        header {
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+        header:hover {
+            background: rgba(255,255,255,0.15);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        #notification-icon {
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+        #notification-icon:hover {
+            transform: scale(1.2) rotate(15deg);
+            color: #00cec9;
+        }
+        /* 主要内容区域 */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        /* 饮水进度显示 */
+        .water-progress {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .progress-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(#00cec9 0% var(--progress, 75%), #dfe6e9 var(--progress, 75%) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            position: relative;
+            transition: background 0.5s ease;
+            animation: pulse-circle 3s infinite;
+        }
+@keyframes pulse-circle {
+            0% { box-shadow: 0 0 0 0 rgba(0, 206, 201, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 206, 201, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 206, 201, 0); }
+        }
+        .progress-circle::before {
+            content: '';
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            background: #0984e3;
+            border-radius: 50%;
+            transition: transform 0.5s ease;
+        }
+        .progress-circle:hover::before {
+            transform: scale(1.05);
+        }
+        .progress-text {
+            position: relative;
+            z-index: 1;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .progress-subtext {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        /* 轮播图容器 */
+        .carousel-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto 30px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .carousel {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+            height: 180px;
+        }
+        .carousel-slide {
+            min-width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        .carousel-slide h3 {
+            margin-bottom: 10px;
+            color: #00cec9;
+            font-size: 20px;
+        }
+        .carousel-slide p {
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 80%;
+        }
+        /* 轮播图控制按钮 */
+        .carousel-control {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        .carousel-control:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-50%) scale(1.1);
+        }
+        .carousel-control.prev {
+            left: 10px;
+        }
+        .carousel-control.next {
+            right: 10px;
+        }
+        /* 轮播图指示器 */
+        .carousel-indicators {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            z-index: 10;
+        }
+        .carousel-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .carousel-indicator.active {
+            background: #00cec9;
+            transform: scale(1.2);
+        }
+        .carousel-indicator:hover {
+            background: rgba(255,255,255,0.5);
+        }
+        /* 快速记录按钮 */
+        .quick-actions {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .water-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            color: white;
+            font-size: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .water-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .water-btn:hover::before {
+            left: 100%;
+        }
+        .water-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .water-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.3);
+        }
+        .water-btn .icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+            transition: transform 0.3s;
+        }
+        .water-btn:hover .icon {
+            transform: scale(1.2);
+        }
+        /* 饮水信息 */
+        .water-info {
+            display: flex;
+            justify-content: space-between;
+            width: 300px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .water-info:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .info-item {
+            text-align: center;
+        }
+        .info-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        .info-value {
+            font-size: 18px;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+        .water-info:hover .info-value {
+            color: #00cec9;
+        }
+/* 底部导航 */
+        footer {
+            height: 80px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        footer:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 3px;
+            background: #00cec9;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+        .nav-item:hover::after {
+            width: 80%;
+        }
+        .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-5px);
+        }
+        .nav-item.active {
+            background: rgba(255,255,255,0.2);
+        }
+        .nav-item.active::after {
+            width: 80%;
+        }
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+        .nav-item:hover .nav-icon {
+            transform: scale(1.2) rotate(5deg);
+            color: #00cec9;
+        }
+        /* 历史记录页面样式 */
+        .container {
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .week-chart {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .week-chart:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .chart-bar {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            height: 200px;
+            margin-top: 20px;
+        }
+        .bar {
+            width: 40px;
+            background: #00cec9;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            transition: height 0.5s ease, transform 0.3s;
+        }
+        .bar:hover {
+            transform: translateY(-5px);
+            background: #00b7b3;
+        }
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+        }
+        .history-list {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        .history-list:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .record-item:hover {
+            background: rgba(255,255,255,0.05);
+            padding-left: 10px;
+            padding-right: 10px;
+            border-radius: 8px;
+        }
+        .footer-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            margin-top: 10px;
+        }
+        /* 设置页面样式 */
+        .settings-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .settings-section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .setting-item:hover {
+            padding-left: 10px;
+            padding-right: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+        .slider {
+            width: 60%;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+            transition: all 0.3s ease;
+        }
+        .slider:hover {
+            background: rgba(255,255,255,0.4);
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00cec9;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #00b7b3;
+        }
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00cec9;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .slider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            background: #00b7b3;
+        }
+.toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider-round {
+            background-color: #00cec9;
+        }
+        input:checked + .slider-round:before {
+            transform: translateX(26px);
+        }
+        /* 动画效果 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .pulse {
+            animation: pulse 0.5s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        .slide-in-left {
+            animation: slideInLeft 0.5s ease;
+        }
+        .slide-in-right {
+            animation: slideInRight 0.5s ease;
+        }
+        /* 主题颜色选项 */
+        .theme-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .theme-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .theme-option:hover {
+            transform: scale(1.2);
+        }
+        .theme-option.active {
+            border-color: white;
+            transform: scale(1.2);
+        }
+        .theme-blue {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+        }
+        .theme-green {
+            background: linear-gradient(135deg, #55efc4 0%, #00b894 100%);
+        }
+        .theme-purple {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+        }
+        .theme-orange {
+            background: linear-gradient(135deg, #fab1a0 0%, #e17055 100%);
+        }
+        /* 新增：表单验证样式 */
+        .error-message {
+            color: #ff7675;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        .form-input.error {
+            border: 2px solid #ff7675 !important;
+        }
+        .form-input.success {
+            border: 2px solid #00cec9 !important;
+        }
+        /* 新增：统计卡片样式 */
+        .stats-cards {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .stat-card .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #00cec9;
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                min-width: auto;
+            }
+            .water-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 14px;
+            }
+            .quick-actions {
+                gap: 10px;
+            }
+            .water-info {
+                width: 100%;
+                max-width: 300px;
+            }
+            .carousel-container {
+                max-width: 100%;
+            }
+            .stats-cards {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body class="theme-blue">
+    <!-- 首页 -->
+    <div id="home-page" class="page-container active">
+        <header>
+            <span style="font-size: 20px; font-weight: bold;"> 饮水助手</span>
+            <span id="notification-icon" style="font-size: 20px; cursor: pointer;"></span>
+        </header>
+        <main>
+            <div class="water-progress">
+                <div class="progress-circle" id="progress-circle">
+                    <div class="progress-text">
+                        <div id="current-water">1500ml</div>
+                        <div class="progress-subtext">已饮用 / <span id="water-goal">2000</span>ml</div>
+                    </div>
+                </div>
+                <h2>今日饮水进度</h2>
+                <p id="progress-message">已完成 75%，继续加油！</p>
+            </div>
+<!-- 轮播图容器 -->
+            <div class="carousel-container">
+                <div class="carousel" id="carousel">
+                    <div class="carousel-slide">
+                        <h3> 饮水小贴士</h3>
+                        <p>早晨起床后喝一杯温水，有助于唤醒身体机能，促进新陈代谢。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3>⏰ 定时提醒</h3>
+                        <p>设置每2小时喝水一次，保持身体水分平衡，提高工作效率。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3> 记录习惯</h3>
+                        <p>记录每日饮水情况，形成健康习惯，让喝水变得更有趣。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3> 目标达成</h3>
+                        <p>设定合理的饮水目标，每天完成目标，保持身体健康活力。</p>
+                    </div>
+                </div>
+                <!-- 轮播图控制按钮 -->
+                <button class="carousel-control prev" id="carousel-prev">❮</button>
+                <button class="carousel-control next" id="carousel-next">❯</button>
+                <!-- 轮播图指示器 -->
+                <div class="carousel-indicators" id="carousel-indicators">
+                    <span class="carousel-indicator active" data-slide="0"></span>
+                    <span class="carousel-indicator" data-slide="1"></span>
+                    <span class="carousel-indicator" data-slide="2"></span>
+                    <span class="carousel-indicator" data-slide="3"></span>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <div class="water-btn" data-ml="200">
+                    <div class="icon">🥛</div>
+                    <div>200ml</div>
+                </div>
+                <div class="water-btn" data-ml="300">
+                    <div class="icon"></div>
+                    <div>300ml</div>
+                </div>
+                <div class="water-btn" data-ml="500">
+                    <div class="icon"></div>
+                    <div>500ml</div>
+                </div>
+            </div>
+            <div class="water-info">
+                <div class="info-item">
+                    <div class="info-label"> 上次饮水</div>
+                    <div class="info-value" id="last-drink">2小时前</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">⏰ 下次提醒</div>
+                    <div class="info-value" id="next-reminder">15分钟后</div>
+                </div>
+            </div>
+            <!-- 新增：统计卡片 -->
+            <div class="stats-cards">
+                <div class="stat-card" id="today-stats">
+                    <div class="info-label">今日记录</div>
+                    <div class="stat-value" id="today-count">8次</div>
+                    <div class="progress-subtext">喝水次数</div>
+                </div>
+                <div class="stat-card" id="weekly-avg">
+                    <div class="info-label">本周平均</div>
+                    <div class="stat-value" id="weekly-avg-value">1650ml</div>
+                    <div class="progress-subtext">每日饮水量</div>
+                </div>
+                <div class="stat-card" id="streak-days">
+                    <div class="info-label">连续达标</div>
+                    <div class="stat-value" id="streak-days-value">5天</div>
+                    <div class="progress-subtext">持续天数</div>
+                </div>
+            </div>
+        </main>
+        <footer>
+            <div class="nav-item active" data-page="home">
+                <div class="nav-icon"></div>
+                <div>首页</div>
+            </div>
+            <div class="nav-item" data-page="history">
+                <div class="nav-icon"></div>
+                <div>记录</div>
+            </div>
+            <div class="nav-item" data-page="settings">
+                <div class="nav-icon">⚙️</div>
+                <div>设置</div>
+            </div>
+            <div class="nav-item" data-page="achievements">
+                <div class="nav-icon"></div>
+                <div>成就</div>
+            </div>
+        </footer>
+    </div>
+    <!-- 历史记录页面 -->
+    <div id="history-page" class="page-container">
+        <div class="container">
+            <div class="header">
+                <h1> 饮水记录</h1>
+                <p>本周饮水统计</p>
+            </div>
+            <div class="week-chart">
+                <h3>本周完成情况</h3>
+                <div class="chart-bar" id="week-chart">
+                    <!-- 图表柱状图将通过JS动态生成 -->
+                </div>
+            </div>
+            <div class="history-list" id="history-list">
+                <h3>今日记录</h3>
+                <!-- 记录列表将通过JS动态生成 -->
+            </div>
+            <!-- 新增：手动添加记录表单 -->
+            <div class="settings-section" id="add-record-form">
+                <h3>➕ 手动添加记录</h3>
+                <div class="setting-item">
+                    <span>饮水量 (ml)</span>
+                    <div>
+                        <input type="number" id="manual-amount" min="50" max="1000" step="50" value="200" 
+                               style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px; width: 100px;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>饮料类型</span>
+                    <div>
+                        <select id="drink-type" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px;">
+                            <option value="water"> 白开水</option>
+                            <option value="tea"> 茶</option>
+                            <option value="coffee">☕ 咖啡</option>
+                            <option value="juice">🧃 果汁</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>备注</span>
+                    <div>
+                        <input type="text" id="drink-note" placeholder="可选备注" 
+                               style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px; width: 150px;">
+                    </div>
+                </div>
+                <button id="add-manual-record" style="width: 100%; padding: 10px; background: rgba(0, 206, 201, 0.5); border: none; color: white; border-radius: 8px; cursor: pointer; margin-top: 10px;">
+                    添加记录
+                </button>
+                <div class="error-message" id="record-error"></div>
+            </div>
+            <div class="footer-nav">
+                <div class="nav-item" data-page="home">
+                    <div class="nav-icon"></div>
+                    <div>首页</div>
+                </div>
+                <div class="nav-item active" data-page="history">
+                    <div class="nav-icon"></div>
+                    <div>记录</div>
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>设置</div>
+                </div>
+                <div class="nav-item" data-page="achievements">
+                    <div class="nav-icon"></div>
+                    <div>成就</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 设置页面 -->
+    <div id="settings-page" class="page-container">
+        <div class="container">
+            <div class="header">
+                <h1>⚙️ 设置</h1>
+                <p>个性化您的饮水计划</p>
+            </div>
+            <div class="settings-section">
+                <h3> 饮水目标</h3>
+                <div class="setting-item">
+                    <span>每日目标</span>
+                    <div>
+                        <input type="range" min="1000" max="4000" step="100" value="2000" class="slider" id="daily-goal">
+                        <span id="daily-goal-value">2000 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量1</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="200" class="slider" id="cup-size1">
+                        <span id="cup-size1-value">200 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量2</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="300" class="slider" id="cup-size2">
+                        <span id="cup-size2-value">300 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量3</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="500" class="slider" id="cup-size3">
+                        <span id="cup-size3-value">500 ml</span>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>⏰ 提醒设置</h3>
+                <div class="setting-item">
+                    <span>开启提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="reminder-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span>提醒间隔</span>
+                    <div>
+                        <input type="range" min="15" max="120" step="15" value="60" class="slider" id="reminder-interval">
+                        <span id="reminder-interval-value">60 分钟</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>开始时间</span>
+                    <div>
+                        <input type="time" id="start-time" value="08:00" class="form-input" 
+                               style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>结束时间</span>
+                    <div>
+                        <input type="time" id="end-time" value="22:00" class="form-input"
+                               style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px;">
+                    </div>
+                </div>
+            </div>
+<div class="settings-section">
+                <h3> 个性化</h3>
+                <div class="setting-item">
+                    <span>主题颜色</span>
+                    <div class="theme-options" id="theme-options">
+                        <div class="theme-option theme-blue active" data-theme="blue"></div>
+                        <div class="theme-option theme-green" data-theme="green"></div>
+                        <div class="theme-option theme-purple" data-theme="purple"></div>
+                        <div class="theme-option theme-orange" data-theme="orange"></div>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>音效提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="sound-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span>振动提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="vibrate-toggle">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+            </div>
+            <!-- 新增：数据管理 -->
+            <div class="settings-section">
+                <h3> 数据管理</h3>
+                <div class="setting-item">
+                    <span>导出数据</span>
+                    <button id="export-data" style="padding: 8px 15px; background: rgba(0, 206, 201, 0.5); border: none; color: white; border-radius: 5px; cursor: pointer;">
+                        导出 CSV
+                    </button>
+                </div>
+                <div class="setting-item">
+                    <span>重置数据</span>
+                    <button id="reset-data" style="padding: 8px 15px; background: rgba(255, 118, 117, 0.5); border: none; color: white; border-radius: 5px; cursor: pointer;">
+                        重置所有数据
+                    </button>
+                </div>
+            </div>
+            <div class="footer-nav">
+                <div class="nav-item" data-page="home">
+                    <div class="nav-icon"></div>
+                    <div>首页</div>
+                </div>
+                <div class="nav-item" data-page="history">
+                    <div class="nav-icon"></div>
+                    <div>记录</div>
+                </div>
+                <div class="nav-item active" data-page="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>设置</div>
+                </div>
+                <div class="nav-item" data-page="achievements">
+                    <div class="nav-icon"></div>
+                    <div>成就</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 新增：成就页面 -->
+    <div id="achievements-page" class="page-container">
+        <div class="container">
+            <div class="header">
+                <h1> 成就系统</h1>
+                <p>解锁成就，保持饮水习惯</p>
+            </div>
+            <div class="settings-section">
+                <h3>已解锁成就</h3>
+                <div id="achievements-list">
+                    <!-- 成就将通过JS动态生成 -->
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>即将解锁</h3>
+                <div id="upcoming-achievements">
+                    <!-- 即将解锁的成就 -->
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>成就统计</h3>
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="info-label">已解锁</div>
+                        <div class="stat-value" id="unlocked-count">3/12</div>
+                        <div class="progress-subtext">成就数量</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="info-label">完成度</div>
+                        <div class="stat-value" id="achievement-progress">25%</div>
+                        <div class="progress-subtext">总体进度</div>
+
